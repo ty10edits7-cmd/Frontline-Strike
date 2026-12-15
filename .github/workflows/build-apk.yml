@@ -28,16 +28,27 @@ jobs:
 
       - name: Extract game project
         run: |
-          unzip -q LastStandAndroid_Project.zip -d project
+          unzip -q LastStandAndroid_Project.zip -d extracted
 
       - name: Build APK
         run: |
-          cd project
+          PROJECT_DIR=$(dirname "$(find extracted -type f \( -name settings.gradle -o -name settings.gradle.kts \) -print -quit)")
+
+          if [ -z "$PROJECT_DIR" ] || [ "$PROJECT_DIR" = "." ]; then
+            echo "Could not find the Gradle project in the ZIP"
+            find extracted -maxdepth 4 -type f
+            exit 1
+          fi
+
+          cd "$PROJECT_DIR"
           gradle --no-daemon assembleDebug
+
+          mkdir -p "$GITHUB_WORKSPACE/output"
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/output/"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: LAST-STAND-3D-APK
-          path: project/app/build/outputs/apk/debug/app-debug.apk
+          path: output/app-debug.apk
           
